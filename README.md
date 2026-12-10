@@ -1,5 +1,37 @@
 # 🇮🇹🦙🤏  Camoscio: An Italian instruction-tuned LLaMA
 
+## What We Cannot Say
+
+- `certifies_zero_unknowns: false`.
+- **Fork scope and audit boundary:** `Atlas3DSS/camoscio` is a fork of [teelinsan/camoscio](https://github.com/teelinsan/camoscio) created on 2023-03-28. All non-README code/assets match upstream commit `5494ccc4223319c57c8d4fa43c57c436d054ad26` (`0` non-README code commits ahead of `5494ccc4223319c57c8d4fa43c57c436d054ad26`); the sole Atlas3DSS addition is this README-only epistemic header. Atlas3DSS authored none of the upstream code, datasets, notebooks, or external model weights, has not merged later upstream commits (15 commits observed on `teelinsan/camoscio` `main` through `b8260dda75eceb41025f03e672fe2400120d0ce1` as of 2026-12-09), and has not executed training, translation, checkpoint export, or model inference.
+- **Unverified quality, training, and hardware claims:** Upstream prose below states the model "should provide output of similar quality to `text-davinci-003` (WIP evaluation)", "can run on a Raspberry Pi (for research)", and trained "on a single 3090 for 1 day", while `## 🔍 Evaluation` lists only "Coming soon." No evaluation harness, quantitative benchmark scores, training logs, loss curves, or Raspberry Pi measurements exist in this repository; the six example outputs below lack recorded decoding parameters and include visible task failures (such as `'Cattivo, cattivo, cattivo, cattivo.'` when asked for rhymes with `'gatto'`).
+- **Stale 2023 dependencies, broken paths, and external weight availability:** We cannot say that `requirements.txt`, `notebooks/train.py`, `notebooks/camoscio-lora.ipynb`, or `scripts/translate_data.py` run on current Python/PyTorch/CUDA stacks. `requirements.txt` pins `git+https://github.com/zphang/transformers@c3dc391` and leaves 8 other packages unpinned; the scripts rely on legacy 2023 APIs (`LLaMATokenizer`, `LLaMAForCausalLM`, `peft.prepare_model_for_int8_training`, `openai.ChatCompletion.create`) and external Hugging Face repositories (`decapoda-research/llama-7b-hf`, `teelinsan/camoscio-7b-llama`) whose current availability and hashes Atlas3DSS has not verified. In addition, the upstream README invokes `python script/translate_data.py` (tracked path is `scripts/translate_data.py`), `scripts/translate_data.py` writes chunks to `../data/` while `scripts/merge_chunks.py` reads `../tmp/`, and the upstream Colab badge targets branch `master` while both `Atlas3DSS/camoscio` and `teelinsan/camoscio` expose only `main` (as of 2026-12-09).
+- **Data quality, safety, and token-logging hazards:** Atlas3DSS has not audited `data/camoscio_data.json` (25,461,485 bytes) for translation fidelity, truncation, or bias, nor evaluated model outputs for harm or factuality. Note that `notebooks/train.py` reads `os.environ["HUB_TOKEN"]`, prints it to stdout (`print(f"Hub token: {hub_token}")`), and enables `push_to_hub=True`.
+- **Licensing ambiguity:** Root `LICENSE` is an unedited Apache-2.0 template (`Copyright [yyyy] [name of copyright owner]`), `model_card/README.md` specifies `license: openrail`, and the upstream README prohibits production use; Atlas3DSS makes no legal determination covering LLaMA base weights, OpenAI-translated Alpaca data, or downstream LoRA weights.
+
+## What We Can Falsify
+
+| Claim | Binary Kill Condition | Status |
+|---|---|---|
+| All 10 tracked non-README files in `Atlas3DSS/camoscio` (`.gitignore`, `LICENSE`, `requirements.txt`, `data/alpaca_data.json`, `data/camoscio_data.json`, `model_card/README.md`, `notebooks/camoscio-lora.ipynb`, `notebooks/train.py`, `scripts/merge_chunks.py`, `scripts/translate_data.py`) match upstream commit `5494ccc4223319c57c8d4fa43c57c436d054ad26` byte-for-byte. | `git diff 5494ccc4223319c57c8d4fa43c57c436d054ad26..HEAD -- . ':(top,exclude)README.md'` returns non-empty output. | *not yet falsified* |
+| The documented command `python script/translate_data.py` executes a tracked file at `script/translate_data.py` from repository root. | No `script/` directory exists in the git tree at `5494ccc4223319c57c8d4fa43c57c436d054ad26` (the tracked script is `scripts/translate_data.py`, which opens `../data/alpaca_data.json` relative to `scripts/`). | *falsified* |
+| `notebooks/train.py` configures 8-bit LoRA fine-tuning of `decapoda-research/llama-7b-hf` on `./data/camoscio_data.json` with `r=8`, `lora_alpha=16`, `lora_dropout=0.05`, `target_modules=["q_proj", "v_proj"]`, `MICRO_BATCH_SIZE=4`, `BATCH_SIZE=128`, `EPOCHS=3`, `LEARNING_RATE=3e-4`, `CUTOFF_LEN=256`, and `fp16=True`. | Any of those constants or arguments differs in `notebooks/train.py` at `5494ccc4223319c57c8d4fa43c57c436d054ad26`. | *not yet falsified* |
+| The repository tree at `5494ccc4223319c57c8d4fa43c57c436d054ad26` contains zero quantitative evaluation scripts, benchmark score files, or Raspberry Pi inference measurements. | Any tracked file in `5494ccc4223319c57c8d4fa43c57c436d054ad26` implements automated evaluation or stores quantitative benchmark or Raspberry Pi timing records. | *not yet falsified* |
+| Running `notebooks/train.py` reproduces `teelinsan/camoscio-7b-llama` in ~1 day on one RTX 3090, reaches `text-davinci-003`-comparable Italian instruction quality, and runs exported inference on a Raspberry Pi. | Reproduction fails to complete under repository dependencies, Camoscio scores below `text-davinci-003` on a registered Italian instruction benchmark, or exported weights fail to complete inference on a Raspberry Pi. | *untested* |
+
+## What We Cannot Falsify
+
+These are chosen human commitments, scope boundaries, and licensing stances that carry zero weight inside formal or empirical verdicts:
+
+- **Upstream preservation policy:** Retaining this fork pinned at `teelinsan/camoscio` commit `5494ccc4223319c57c8d4fa43c57c436d054ad26` with upstream attribution and upstream documentation preserved verbatim below rather than rebasing or rewriting upstream prose.
+- **Research-only usage restriction:** Upstream's stated restriction that the model is for research purposes only and production usage is not allowed.
+- **Upstream licensing choices:** Upstream's selection of Apache-2.0 (`LICENSE`) for repository files and `openrail` (`model_card/README.md`) for the model card, alongside upstream LLaMA and OpenAI terms.
+- **Upstream training and translation design choices:** Selecting `gpt-3.5-turbo` to translate Stanford Alpaca into Italian and adopting Alpaca-LoRA / Cabrita hyperparameters (`r=8`, `CUTOFF_LEN=256`, `EPOCHS=3`) as a low-budget fine-tuning recipe.
+
+---
+
+> Upstream documentation from [teelinsan/camoscio](https://github.com/teelinsan/camoscio) at commit `5494ccc4223319c57c8d4fa43c57c436d054ad26`, preserved verbatim below.
+
 This repository contains code for reproducing the [Stanford Alpaca](https://github.com/tatsu-lab/stanford_alpaca) in Italian using [low-rank adaptation (LoRA)](https://arxiv.org/pdf/2106.09685.pdf).
 The repo is a fork of [cabrita](https://github.com/22-hours/cabrita) and [Alpaca-LoRA](https://github.com/tloen/alpaca-lora).
 Following previous approaches, we translated the Stanford Alpaca instruction-tuning dataset into Italian using the ChatGPT API.
